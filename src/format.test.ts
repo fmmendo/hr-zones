@@ -1,14 +1,30 @@
 import { describe, it, expect } from 'vitest'
-import { formatRange } from './format'
+import { formatBound, formatPace, parsePace } from './format'
 
-describe('formatRange', () => {
-  it('formats a closed range', () => {
-    expect(formatRange({ label: 'Z2', lowerBound: 125, upperBound: 138, unit: 'bpm' })).toBe('125–138')
+describe('parsePace', () => {
+  it('parses m:ss to seconds', () => {
+    expect(parsePace('4:30')).toBe(270)
+    expect(parsePace('4:05')).toBe(245)
   })
-  it('formats an open bottom as "< upper"', () => {
-    expect(formatRange({ label: 'Z1', upperBound: 145, unit: 'bpm' })).toBe('< 145')
+  it('returns NaN for junk', () => {
+    expect(Number.isNaN(parsePace('abc'))).toBe(true)
   })
-  it('formats an open top as "> lower"', () => {
-    expect(formatRange({ label: 'Z5c', lowerBound: 182, unit: 'bpm' })).toBe('> 182')
+})
+
+describe('formatPace', () => {
+  it('formats seconds to m:ss', () => {
+    expect(formatPace(270)).toBe('4:30')
+    expect(formatPace(245)).toBe('4:05')
+  })
+  it('rounds without producing :60', () => {
+    expect(formatPace(269.6)).toBe('4:30')
+  })
+})
+
+describe('formatBound', () => {
+  it('formats pace as m:ss, bpm as a plain number, undefined as empty', () => {
+    expect(formatBound(270, 'pace')).toBe('4:30')
+    expect(formatBound(150, 'bpm')).toBe('150')
+    expect(formatBound(undefined, 'bpm')).toBe('')
   })
 })

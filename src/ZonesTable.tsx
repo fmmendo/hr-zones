@@ -1,4 +1,5 @@
 import type { Zone } from './types'
+import { formatBound } from './format'
 
 const ZONE_ROW_COLORS = [
   'bg-sky-500/10 dark:bg-sky-500/20',
@@ -30,10 +31,10 @@ export function ZonesTable({ zones }: { zones: Zone[] }) {
             <td className="py-2 pl-2 font-semibold">{zone.label}</td>
             <td className="py-2">{zone.description}</td>
             <td className="py-2 pr-2 text-right tabular-nums">
-              {zone.lowerBound ?? ''}
+              {formatBound(zone.lowerBound, zone.unit)}
             </td>
             <td className="py-2 pr-2 text-right tabular-nums">
-              {zone.upperBound ?? ''}
+              {formatBound(zone.upperBound, zone.unit)}
             </td>
           </tr>
         ))}
