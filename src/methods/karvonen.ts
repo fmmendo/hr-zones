@@ -12,10 +12,7 @@ export const karvonen: ZoneMethod = {
     id: 'karvonen',
     name: 'Karvonen (HRR)',
     discipline: 'general',
-    inputs: [
-        { key: 'maxHr', label: 'Maximum Heart Rate', unit: 'bpm', min: 100, max: 230 },
-        { key: 'restingHr', label: 'Resting Heart Rate', unit: 'bpm', min: 30, max: 120 },
-    ],
+    requires: ['maxHr', 'restingHr'],
     compute(values: InputValues): Zone[] {
         const { maxHr, restingHr } = values
         const reserve = maxHr - restingHr

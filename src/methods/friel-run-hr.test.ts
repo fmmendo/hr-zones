@@ -16,16 +16,22 @@ describe('friel running HR', () => {
 
     expect(zones[0].lowerBound).toBeUndefined()
     expect(zones[0].upperBound).toBe(145)
+
     expect(zones[1].lowerBound).toBe(145)
     expect(zones[1].upperBound).toBe(151)
+
     expect(zones[2].lowerBound).toBe(153)
     expect(zones[2].upperBound).toBe(160)
+
     expect(zones[3].lowerBound).toBe(160)
     expect(zones[3].upperBound).toBe(168)
+
     expect(zones[4].lowerBound).toBe(170)
     expect(zones[4].upperBound).toBe(173)
+
     expect(zones[5].lowerBound).toBe(175)
     expect(zones[5].upperBound).toBe(180)
+    
     expect(zones[6].lowerBound).toBe(182)
     expect(zones[6].upperBound).toBeUndefined()
   })

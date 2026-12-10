@@ -14,16 +14,7 @@ export const frielRunHr: ZoneMethod = {
     id: 'friel-run-hr',
     name: 'Joe Friel - Running (HR)',
     discipline: 'run',
-    inputs: [
-        {
-            key: 'lthr',
-            label: 'Lactate Threshold Heart Rate',
-            unit: 'bpm',
-            min: 100,
-            max: 220,
-            help: 'Avg HR over the last 20 min of a 30-min time trial',
-        }
-    ],
+    requires: ['lthr'],
     compute(values: InputValues): Zone[] {
         const { lthr } = values
         const bpm = (pct: number | undefined) => 

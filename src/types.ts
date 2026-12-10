@@ -10,21 +10,12 @@ export interface Zone {
     color?: string
 }
 
-export interface InputSpec {
-    key: string
-    label: string
-    unit: string
-    min?: number
-    max?: number
-    help?: string
-}
-
 export type InputValues = Record<string, number>
 
 export interface ZoneMethod {
     id: string
     name: string
     discipline?: Discipline
-    inputs: InputSpec[]
+    requires: string[]
     compute(values: InputValues): Zone[]
 }

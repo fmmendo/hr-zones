@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { METRICS } from './metrics'
 import { methods } from './methods'
 import { ZonesTable } from './ZonesTable'
 import type { InputValues } from './types'
@@ -9,33 +10,58 @@ function getSystemTheme(): Theme {
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
 }
 
+const STORAGE_KEY = 'hr-zones'
+
+interface SavedState {
+  profile?: Record<string, string>
+  methodId?: string
+  theme?: Theme
+}
+
+function loadState(): SavedState {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY)
+    return raw ? (JSON.parse(raw) as SavedState) : {}
+  } catch {
+    return {}
+  }
+}
+
+const saved = loadState()
+
 function App() {
-  const [theme, setTheme] = useState<Theme>(getSystemTheme)
-  const [methodId, setMethodId] = useState(methods[0].id)
-  const [values, setValues] = useState<Record<string, string>>({})
+  const [theme, setTheme] = useState<Theme>(() => saved.theme ?? getSystemTheme())
+  const [methodId, setMethodId] = useState(() =>
+    methods.find((m) => m.id === saved.methodId) ? saved.methodId! : methods[0].id,
+  )
+  const [profile, setProfile] = useState<Record<string, string>>(() => saved.profile ?? {})
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark')
   }, [theme])
-
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ profile, methodId, theme }))
+  }, [profile, methodId, theme])
+  
   const method = methods.find((m) => m.id === methodId)!
 
   function setValue(key: string, raw: string) {
-    setValues((prev) => ({ ...prev, [key]: raw }))
+    setProfile((prev) => ({ ...prev, [key]: raw }))
   }
 
+  // Collect valid numeric metrics from the shared profile.
   const numeric: InputValues = {}
-  let ready = true
-  for (const input of method.inputs) {
-    const raw = values[input.key]
+  for (const m of METRICS) {
+    const raw = profile[m.key]
     const n = Number(raw)
-    if (raw === undefined || raw === '' || Number.isNaN(n)) {
-      ready = false
-    } else {
-      numeric[input.key] = n
+    if (raw !== undefined && raw !== '' && !Number.isNaN(n)) {
+      numeric[m.key] = n
     }
   }
-  const zones = ready ? method.compute(numeric) : null
+
+  // The selected method is "ready" only if all its required metrics are present.
+  const missing = method.requires.filter((key) => numeric[key] === undefined)
+  const zones = missing.length === 0 ? method.compute(numeric) : null
 
   return (
     <main className="mx-auto max-w-2xl p-8">
@@ -52,7 +78,52 @@ function App() {
         </button>
       </div>
 
-      <label className="mt-6 block">
+      {/* Shared athlete profile */}
+      <div className="mt-6 space-y-4">
+        {METRICS.map((m) => {
+          const raw = profile[m.key] ?? ''
+          const n = Number(raw)
+          const outOfRange =
+            raw !== '' &&
+            !Number.isNaN(n) &&
+            ((m.min !== undefined && n < m.min) ||
+              (m.max !== undefined && n > m.max))
+
+          return (
+            <label key={m.key} className="block">
+              <span className="text-sm font-medium text-gray-600 dark:text-gray-300">
+                {m.label} ({m.unit})
+              </span>
+              <input
+                type="number"
+                value={raw}
+                min={m.min}
+                max={m.max}
+                onChange={(e) => setValue(m.key, e.target.value)}
+                className={`mt-1 block w-full rounded border bg-white p-2 dark:bg-gray-800 ${
+                  outOfRange
+                    ? 'border-red-400 dark:border-red-500'
+                    : 'border-gray-300 dark:border-gray-600'
+                }`}
+              />
+              {outOfRange ? (
+                <p className="mt-1 text-xs text-red-500">
+                  Expected {m.min}–{m.max} {m.unit}
+                </p>
+              ) : (
+                m.help && (
+                  <p className="mt-1 text-xs text-gray-400 dark:text-gray-500">
+                    {m.help}
+                  </p>
+                )
+              )}
+            </label>
+          )
+        })}
+      </div>
+
+      {/* Method picker */}
+      <label className="mt-8 block">
         <span className="text-sm font-medium text-gray-600 dark:text-gray-300">
           Method
         </span>
@@ -69,30 +140,18 @@ function App() {
         </select>
       </label>
 
-      <div className="mt-6 space-y-4">
-        {method.inputs.map((input) => (
-          <label key={input.key} className="block">
-            <span className="text-sm font-medium text-gray-600 dark:text-gray-300">
-              {input.label} ({input.unit})
-            </span>
-            <input
-              type="number"
-              value={values[input.key] ?? ''}
-              min={input.min}
-              max={input.max}
-              onChange={(e) => setValue(input.key, e.target.value)}
-              className="mt-1 block w-full rounded border border-gray-300 bg-white p-2 dark:border-gray-600 dark:bg-gray-800"
-            />
-            {input.help && (
-              <p className="mt-1 text-xs text-gray-400 dark:text-gray-500">
-                {input.help}
-              </p>
-            )}
-          </label>
-        ))}
-      </div>
-
-      {zones && <ZonesTable zones={zones} />}
+      {/* Results, or a prompt for what's missing */}
+      {zones ? (
+        <ZonesTable zones={zones} />
+      ) : (
+        <p className="mt-6 text-sm text-gray-500 dark:text-gray-400">
+          Enter{' '}
+          {missing
+            .map((key) => METRICS.find((m) => m.key === key)?.label ?? key)
+            .join(', ')}{' '}
+          to see {method.name} zones.
+        </p>
+      )}
     </main>
   )
 }
